@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  namesearch:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: name-search-engine
+    image: name-search-engine:latest
+    
+    # Default command (can be overridden)
+    # Options: no args (default demo), "test", or "benchmark"
+    command: []
+    
+    # Environment variables
+    environment:
+      - DOTNET_ENVIRONMENT=Production
+      - DOTNET_EnableDiagnostics=0
+    
+    # Volume mounts for persistent data and results
+    volumes:
+      - ./TestData:/app/TestData
+      - ./BenchmarkDotNet.Artifacts:/app/BenchmarkDotNet.Artifacts
+    
+    # Resource limits (adjust based on your needs)
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 4G
+        reservations:
+          cpus: '2'
+          memory: 1G
+    
+    # Standard input for interactive mode
+    stdin_open: true
+    tty: true
+    
+    # Restart policy
+    restart: "no"
+
+  # Alternative service for running benchmarks
+  namesearch-benchmark:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: name-search-benchmark
+    image: name-search-engine:latest
+    command: ["benchmark"]
+    
+    environment:
+      - DOTNET_ENVIRONMENT=Production
+    
+    volumes:
+      - ./BenchmarkDotNet.Artifacts:/app/BenchmarkDotNet.Artifacts
+    
+    deploy:
+      resources:
+        limits:
+          cpus: '8'
+          memory: 8G
+        reservations:
+          cpus: '4'
+          memory: 2G
+    
+    restart: "no"
+    profiles:
+      - benchmark
+
+  # Alternative service for running tests
+  namesearch-test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: name-search-test
+    image: name-search-engine:latest
+    command: ["test"]
+    
+    environment:
+      - DOTNET_ENVIRONMENT=Production
+    
+    restart: "no"
+    profiles:
+      - test
+
+
